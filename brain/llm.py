@@ -24,6 +24,10 @@ class Brain:
                     "messages": messages,
                     "stream": False,
                     "think": False,
+                    "options": {
+                        "temperature": 0.75,
+                        "top_p": 0.9,
+                    },
                 },
                 timeout=120,
             )
