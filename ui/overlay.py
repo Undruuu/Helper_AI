@@ -112,7 +112,10 @@ class KanekiOverlay(QWidget):
 
         self.adjustSize()
         screen = QApplication.primaryScreen().availableGeometry()
-        self.move(screen.width() - self.width() - 20, screen.height() - self.height() - 20)
+        new_x = max(20, screen.width() - self.width() - 20)
+        new_y = max(20, screen.height() - self.height() - 20)
+        self.move(new_x, new_y)
+
 
     def _copy_command(self):
         if self._last_command:

@@ -4,7 +4,6 @@ import torch
 import sounddevice as sd
 import config
 
-
 class KanekiVoice:
     def __init__(self):
         self.device = torch.device("cpu")
@@ -17,6 +16,7 @@ class KanekiVoice:
         )
         self.model.to(self.device)
         self._lock = threading.Lock()
+        self._stop_flag = False
 
     def _clean_text(self, text: str) -> str:
         text = re.sub(r"```[\s\(\S\)]*?```", " Код выведен на экран. ", text)
@@ -26,6 +26,22 @@ class KanekiVoice:
             return spoken_part if spoken_part else "Команда готова, вывел в окно."
         return text.strip()
 
+    def _split_chunks(self, text: str, max_len: int = 450) -> list[str]:
+        # Делим по предложениям, чтобы укладываться в лимит Silero и не ждать генерацию всего абзаца
+        sentences = re.split(r"(?<=[.!?])\s+", text)
+        chunks = []
+        current = ""
+        for s in sentences:
+            if len(current) + len(s) + 1 <= max_len:
+                current = f"{current} {s}".strip()
+            else:
+                if current:
+                    chunks.append(current)
+                current = s[:max_len]
+        if current:
+            chunks.append(current)
+        return chunks
+
     def speak(self, text: str, on_done=None):
         clean = self._clean_text(text)
         if not clean:
@@ -33,17 +49,24 @@ class KanekiVoice:
                 on_done()
             return
 
+        self._stop_flag = False
+        chunks = self._split_chunks(clean)
+
         def _run():
             with self._lock:
                 try:
-                    audio = self.model.apply_tts(
-                        text=clean,
-                        speaker=config.TTS_SPEAKER,
-                        sample_rate=config.TTS_SAMPLE_RATE,
-                    )
-                    sd.stop()
-                    sd.play(audio.numpy(), samplerate=config.TTS_SAMPLE_RATE)
-                    sd.wait()
+                    for chunk in chunks:
+                        if self._stop_flag:
+                            break
+                        audio = self.model.apply_tts(
+                            text=chunk,
+                            speaker=config.TTS_SPEAKER,
+                            sample_rate=config.TTS_SAMPLE_RATE,
+                        )
+                        if self._stop_flag:
+                            break
+                        sd.play(audio.numpy(), samplerate=config.TTS_SAMPLE_RATE)
+                        sd.wait()
                 except Exception as e:
                     print(f"[TTS Error]: {e}")
                 finally:
@@ -53,4 +76,5 @@ class KanekiVoice:
         threading.Thread(target=_run, daemon=True).start()
 
     def stop(self):
+        self._stop_flag = True
         sd.stop()

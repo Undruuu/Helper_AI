@@ -8,3 +8,5 @@ pynput
 requests
 numpy
 omegaconf
+mss
+Pillow

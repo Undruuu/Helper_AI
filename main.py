@@ -7,8 +7,8 @@ import config
 from audio.stt import Ear
 from audio.tts import KanekiVoice
 from brain.llm import Brain
+from brain.vision import capture_screen_b64
 from ui.overlay import KanekiOverlay
-
 
 class KanekiController:
     def __init__(self, overlay: KanekiOverlay):
@@ -19,6 +19,8 @@ class KanekiController:
         self.ready = False
         self.is_recording = False
         self.is_busy = False
+        self.active_key = None
+        self.pending_image = None
 
     def init_models(self):
         self.overlay.status_changed.emit("Инициализация...", "#F59E0B")
@@ -26,7 +28,7 @@ class KanekiController:
         self.voice = KanekiVoice()
         self.brain = Brain()
         self.ready = True
-        self.overlay.status_changed.emit("Ожидание [F8]", "#6B7280")
+        self.overlay.status_changed.emit("Ожидание [F8 / F10]", "#6B7280")
 
     def on_key_press(self, key):
         if not self.ready:
@@ -37,15 +39,24 @@ class KanekiController:
             self.overlay.status_changed.emit("Память очищена", "#3B82F6")
             return
 
-        if key == config.HOTKEY and not self.is_recording and not self.is_busy:
+        if key in (config.HOTKEY, config.VISION_KEY) and not self.is_recording and not self.is_busy:
             self.is_recording = True
+            self.active_key = key
             self.voice.stop()
-            self.overlay.status_changed.emit("Слушаю...", "#EF4444")
+
+            if key == config.VISION_KEY:
+                self.overlay.status_changed.emit("Скриншот + Слушаю...", "#EC4899")
+                self.pending_image = capture_screen_b64()
+            else:
+                self.overlay.status_changed.emit("Слушаю...", "#EF4444")
+                self.pending_image = None
+
             self.ear.start_recording()
 
     def on_key_release(self, key):
-        if key == config.HOTKEY and self.is_recording:
+        if key == self.active_key and self.is_recording:
             self.is_recording = False
+            self.active_key = None
             self.is_busy = True
             threading.Thread(target=self._process_audio, daemon=True).start()
 
@@ -53,24 +64,26 @@ class KanekiController:
         try:
             self.overlay.status_changed.emit("Распознаю...", "#F59E0B")
             text = self.ear.stop_and_transcribe()
+            image_to_send = self.pending_image
+            self.pending_image = None
 
             if not text:
-                self.overlay.status_changed.emit("Ожидание [F8]", "#6B7280")
+                self.overlay.status_changed.emit("Ожидание [F8 / F10]", "#6B7280")
                 return
 
-            self.overlay.status_changed.emit("Думаю...", "#8B5CF6")
-            reply = self.brain.ask(text)
+            self.overlay.status_changed.emit("Анализирую..." if image_to_send else "Думаю...", "#8B5CF6")
+            reply = self.brain.ask(text, image_b64=image_to_send)
 
-            self.overlay.message_received.emit(text, reply)
+            tag = "[Экран] " if image_to_send else ""
+            self.overlay.message_received.emit(f"{tag}{text}", reply)
             self.overlay.status_changed.emit("Говорю...", "#10B981")
 
             self.voice.speak(
                 reply,
-                on_done=lambda: self.overlay.status_changed.emit("Ожидание [F8]", "#6B7280"),
+                on_done=lambda: self.overlay.status_changed.emit("Ожидание [F8 / F10]", "#6B7280"),
             )
         finally:
             self.is_busy = False
-
 
 def main():
     app = QApplication(sys.argv)
@@ -89,7 +102,6 @@ def main():
     exit_code = app.exec()
     listener.stop()
     sys.exit(exit_code)
-
 
 if __name__ == "__main__":
     main()
