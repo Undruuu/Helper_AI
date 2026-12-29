@@ -10,6 +10,7 @@ from brain.llm import Brain
 from brain.vision import capture_screen_b64
 from ui.overlay import KanekiOverlay
 
+
 class KanekiController:
     def __init__(self, overlay: KanekiOverlay):
         self.overlay = overlay
@@ -85,6 +86,7 @@ class KanekiController:
         finally:
             self.is_busy = False
 
+
 def main():
     app = QApplication(sys.argv)
     overlay = KanekiOverlay()
@@ -102,6 +104,7 @@ def main():
     exit_code = app.exec()
     listener.stop()
     sys.exit(exit_code)
+
 
 if __name__ == "__main__":
     main()

@@ -10,3 +10,4 @@ numpy
 omegaconf
 mss
 Pillow
+num2words

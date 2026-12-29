@@ -45,7 +45,9 @@ class Ear:
 
         segments, _ = self.model.transcribe(
             audio,
+            language="ru",
             beam_size=5,
+            vad_filter=True,
             initial_prompt=config.WHISPER_PROMPT,
         )
         return " ".join(s.text for s in segments).strip()
