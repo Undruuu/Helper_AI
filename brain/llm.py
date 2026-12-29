@@ -4,7 +4,6 @@ import config
 from brain.memory import MemoryDB
 from brain.actions import get_actions_prompt, execute_action
 
-
 class Brain:
     def __init__(self):
         self.db = MemoryDB()
@@ -45,7 +44,7 @@ class Brain:
         if len(self.history) > config.MAX_HISTORY:
             self.history = self.history[-config.MAX_HISTORY :]
 
-        # Формируем системный промпт из базового характера, фактов из БД и списка программ
+        # Формируем системный промпт из базового характера, фактов из БД и списка действий
         sys_prompt = config.SYSTEM_PROMPT
         facts = self.db.get_all_facts()
         if facts:
@@ -80,11 +79,13 @@ class Brain:
             r.raise_for_status()
             raw_reply = r.json()["message"]["content"].strip()
 
-            # Перехватываем и выполняем тег запуска программы [RUN:ключ]
-            run_match = re.search(r"\[RUN:([a-zA-Z0-9_-]+)\]", raw_reply)
-            if run_match:
-                execute_action(run_match.group(1))
-                raw_reply = raw_reply.replace(run_match.group(0), "").strip()
+            # Перехватываем и выполняем тег действия [ACTION:тип:параметр]
+            action_match = re.search(r"\[ACTION:([a-zA-Z0-9_-]+):([^\]]+)\]", raw_reply)
+            if action_match:
+                action_type = action_match.group(1)
+                action_param = action_match.group(2)
+                execute_action(action_type, action_param)
+                raw_reply = raw_reply.replace(action_match.group(0), "").strip()
 
             self.history.append({"role": "assistant", "content": raw_reply})
             self.db.save_message("assistant", raw_reply)
