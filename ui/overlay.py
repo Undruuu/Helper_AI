@@ -95,11 +95,11 @@ class KanekiOverlay(QWidget):
         self.move(screen.width() - self.width() - 20, screen.height() - self.height() - 20)
 
     def _update_status(self, text: str, color: str):
-        self.title.setText(f"KANEKI // {text}")
+        self.title.setText(f"Inga // {text}")
         self.dot.setStyleSheet(f"color: {color}; border: none; font-size: 12px; font-weight: bold;")
 
     def _update_text(self, user_text: str, reply: str):
-        display_text = f"Вы: {user_text}\n\nКанеки: {reply}"
+        display_text = f"Вы: {user_text}\n\nИнга: {reply}"
         self.body.setText(display_text)
 
         if "Команда:" in reply:

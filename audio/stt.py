@@ -1,5 +1,6 @@
 import sys
 import os
+import time
 from unittest.mock import MagicMock
 
 os.environ["HF_HUB_DISABLE_SYMLINKS_WARNING"] = "1"
@@ -40,12 +41,22 @@ class Ear:
             return ""
 
         audio = np.concatenate(self._buffer, axis=0).flatten()
+        return self._transcribe_array(audio)
+
+    def record_fixed_seconds(self, seconds: float) -> str:
+        self.start_recording()
+        time.sleep(seconds)
+        return self.stop_and_transcribe()
+
+    def _transcribe_array(self, audio: np.ndarray) -> str:
         if len(audio) < config.SAMPLE_RATE * 0.4:
             return ""
 
         segments, _ = self.model.transcribe(
             audio,
+            language="ru",
             beam_size=5,
+            vad_filter=True,
             initial_prompt=config.WHISPER_PROMPT,
         )
         return " ".join(s.text for s in segments).strip()

@@ -1,2 +1,4 @@
 @echo off
-start "" "%~dp0.venv\Scripts\pythonw.exe" "%~dp0main.py"
+cd /d "%~dp0"
+".venv\Scripts\python.exe" main.py
+pause
