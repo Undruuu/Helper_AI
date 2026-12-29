@@ -48,7 +48,7 @@ class KanekiOverlay(QWidget):
         self.dot = QLabel("[ ]")
         self.dot.setStyleSheet("color: #6B7280; border: none; font-size: 12px; font-weight: bold;")
 
-        self.title = QLabel("KANEKI // Ожидание [F8]")
+        self.title = QLabel("JARVIS // Ожидание [F8]")
         self.title.setStyleSheet("font-weight: bold; font-size: 12px; border: none; color: #F3F4F6;")
 
         btn_close = QPushButton("x")
@@ -65,7 +65,7 @@ class KanekiOverlay(QWidget):
         header.addWidget(btn_close)
         layout.addLayout(header)
 
-        self.body = QLabel("Зажми F8 и говори. F9 — сброс памяти.")
+        self.body = QLabel("JARVIS готов. Зажми F8 и говори. F9 — очистка истории.")
         self.body.setWordWrap(True)
         self.body.setStyleSheet("border: none; font-size: 13px; color: #D1D5DB;")
         layout.addWidget(self.body)
@@ -95,7 +95,7 @@ class KanekiOverlay(QWidget):
         self.move(screen.width() - self.width() - 20, screen.height() - self.height() - 20)
 
     def _update_status(self, text: str, color: str):
-        self.title.setText(f"KANEKI // {text}")
+        self.title.setText(f"JARVIS // {text}")
         self.dot.setStyleSheet(f"color: {color}; border: none; font-size: 12px; font-weight: bold;")
 
     def _update_text(self, user_text: str, reply: str):
