@@ -1,5 +1,9 @@
+import os
+os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
+
 import sys
 import threading
+import torch
 from pynput import keyboard
 from PyQt6.QtWidgets import QApplication
 
@@ -24,12 +28,15 @@ class KanekiController:
         self.pending_image = None
 
     def init_models(self):
-        self.overlay.status_changed.emit("Инициализация...", "#F59E0B")
-        self.ear = Ear()
-        self.voice = KanekiVoice()
-        self.brain = Brain()
-        self.ready = True
-        self.overlay.status_changed.emit("Ожидание [F8 / F10]", "#6B7280")
+        try:
+            self.overlay.status_changed.emit("Инициализация...", "#F59E0B")
+            self.ear = Ear()
+            self.voice = KanekiVoice()
+            self.brain = Brain()
+            self.ready = True
+            self.overlay.status_changed.emit("Ожидание [F8 / F10]", "#6B7280")
+        except Exception:
+            self.overlay.status_changed.emit("Ошибка запуска", "#EF4444")
 
     def on_key_press(self, key):
         if not self.ready:

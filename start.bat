@@ -1,2 +1,3 @@
 @echo off
-start "" "%~dp0.venv\Scripts\pythonw.exe" "%~dp0main.py"
+cd /d "%~dp0"
+start "" "C:\Users\andre\AppData\Local\Programs\Python\Python312\pythonw.exe" "%~dp0main.py"
